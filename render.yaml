@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: gold-price-compare
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: TZ
+        value: Asia/Shanghai
+      - key: DB_PATH
+        value: /app/data/history.db

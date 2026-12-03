@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黄金9999 × 伦敦金 · 实时价差对比终端</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation / Status Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">Au</div>
+        <div class="brand-text">
+          <h1>黄金9999 × 伦敦金 实时对比</h1>
+          <p class="subtitle">
+            数据源：<a href="https://i.jzj9999.com/quoteh5" target="_blank" rel="noopener">融通金 quoteh5</a>
+            <span class="dot-sep">·</span>
+            <span>1 金衡盎司 = 31.1034768 克</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="fx-switcher" role="group" aria-label="汇率口径">
+          <span class="control-label">汇率口径</span>
+          <div class="segmented" id="fxModeGroup">
+            <button type="button" class="seg-btn active" data-mode="ask" title="USDCNH 销售价 (askPrice)">销售</button>
+            <button type="button" class="seg-btn" data-mode="last" title="USDCNH 最新价 (last)">最新</button>
+            <button type="button" class="seg-btn" data-mode="mid" title="(回购 + 销售) / 2">中间</button>
+          </div>
+        </div>
+
+        <div class="status-group">
+          <div class="status-pill" id="connectionPill">
+            <span class="status-dot"></span>
+            <span id="connectionText">连接中...</span>
+          </div>
+          <span class="update-clock" id="lastUpdateTime">--:--:--</span>
+        </div>
+
+        <div class="action-buttons">
+          <button type="button" class="btn-ghost" id="soundToggleBtn" title="开关告警提示音">🔔 声音: 开</button>
+          <button type="button" class="btn-ghost" id="exportCsvBtn" title="导出本地记录的 CSV 历史数据">⬇ 导出 CSV</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Primary KPI Comparison Cards -->
+    <section class="kpi-grid">
+      <!-- Card 1: Au99.99 -->
+      <article class="card kpi-card kpi-gold" id="cardAu">
+        <div class="card-head">
+          <div>
+            <span class="tag tag-gold">上海金 · Au99.99</span>
+            <h2>黄金9999 销售价</h2>
+          </div>
+          <span class="unit-badge">元 / 克</span>
+        </div>
+        <div class="price-row">
+          <span class="price-value" id="auAskPrice">--</span>
+          <span class="delta-badge" id="auChangeBadge">--</span>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">回购价</span>
+            <span class="meta-val" id="auBidPrice">--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">今日最高</span>
+            <span class="meta-val rise" id="auHighPrice">--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">今日最低</span>
+            <span class="meta-val fall" id="auLowPrice">--</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 2: London Gold converted to CNY/g -->
+      <article class="card kpi-card kpi-london" id="cardXau">
+        <div class="card-head">
+          <div>
+            <span class="tag tag-blue">国际现货 · XAU → CNY/g</span>
+            <h2>伦敦金销售价（折合人民币）</h2>
+          </div>
+          <span class="unit-badge">元 / 克</span>
+        </div>
+        <div class="price-row">
+          <span class="price-value" id="xauRmbPrice">--</span>
+          <span class="delta-badge" id="xauChangeBadge">--</span>
+        </div>
+        <div class="sub-formula-line" id="xauInlineFormula">
+          伦敦金销售: -- USD/盎司 × 汇率 -- ÷ 31.1035
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">原始销售 (USD/oz)</span>
+            <span class="meta-val" id="xauUsdAsk">--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">美元汇率 (<span id="fxModeShort">销售</span>)</span>
+            <span class="meta-val" id="fxActiveRate">--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">美元日内高/低</span>
+            <span class="meta-val" id="xauUsdHighLow">--</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 3: Spread & Premium -->
+      <article class="card kpi-card kpi-spread" id="cardSpread">
+        <div class="card-head">
+          <div>
+            <span class="tag tag-neutral" id="spreadStateTag">价差计算中</span>
+            <h2>实时价差（黄金9999 − 伦敦金）</h2>
+          </div>
+          <span class="unit-badge">元 / 克</span>
+        </div>
+        <div class="price-row">
+          <span class="price-value" id="spreadValue">--</span>
+          <span class="delta-badge" id="spreadPctBadge">--</span>
+        </div>
+        <div class="spread-bar-wrap">
+          <div class="spread-bar-track">
+            <div class="spread-bar-center"></div>
+            <div class="spread-bar-fill" id="spreadBarFill"></div>
+          </div>
+          <div class="spread-bar-labels">
+            <span>国内折价 (&lt; 0)</span>
+            <span>0 平价</span>
+            <span>国内溢价 (&gt; 0)</span>
+          </div>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">区间最高价差</span>
+            <span class="meta-val" id="statMaxSpread">--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">区间最低价差</span>
+            <span class="meta-val" id="statMinSpread">--</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">区间均值</span>
+            <span class="meta-val" id="statAvgSpread">--</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Charts Section -->
+    <section class="charts-section card">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <h3>实时走势与历史价差追踪</h3>
+          <span class="record-hint" id="historyStatsLabel">本地 SQLite 自动记录中...</span>
+        </div>
+        <div class="segmented" id="rangeGroup">
+          <button type="button" class="seg-btn" data-range="5m">5分钟</button>
+          <button type="button" class="seg-btn active" data-range="30m">30分钟</button>
+          <button type="button" class="seg-btn" data-range="2h">2小时</button>
+          <button type="button" class="seg-btn" data-range="24h">24小时</button>
+          <button type="button" class="seg-btn" data-range="all">全部</button>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-panel">
+          <div class="chart-panel-head">
+            <span class="chart-title">双金价实时对比（元/克）</span>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="swatch swatch-gold"></i>黄金9999销售</span>
+              <span class="legend-item"><i class="swatch swatch-blue"></i>伦敦金折合人民币</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="priceChart"></canvas>
+            <div class="chart-tooltip" id="priceTooltip" hidden></div>
+          </div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-panel-head">
+            <span class="chart-title">实时价差走势（黄金9999 − 伦敦金折合，元/克）</span>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="swatch swatch-rise"></i>溢价 (&gt;0)</span>
+              <span class="legend-item"><i class="swatch swatch-fall"></i>折价 (&lt;0)</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="spreadChart"></canvas>
+            <div class="chart-tooltip" id="spreadTooltip" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Workbench: Conversion Breakdown + Calculator | Alert Rules -->
+    <section class="workbench-grid">
+      <!-- Left: Conversion Details & Simulator -->
+      <article class="card panel-card">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <h3>盎司 / 克 / 汇率换算明细与模拟计算器</h3>
+          </div>
+          <button type="button" class="btn-accent-sm" id="fillLiveCalcBtn">填入当前实时价</button>
+        </div>
+
+        <!-- Live Formula Breakdown -->
+        <div class="breakdown-box">
+          <div class="breakdown-formula" id="liveFormulaExpr">
+            -- USD/oz × -- ÷ 31.1034768 = <strong>-- 元/克</strong>
+          </div>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>USDCNH 汇率口径</th>
+                <th>当前汇率</th>
+                <th>伦敦金折合 (元/克)</th>
+                <th>实时价差 (元/克)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-fx-row="ask">
+                <td>销售汇率 (ask)</td>
+                <td id="tblFxAsk">--</td>
+                <td id="tblXauAsk">--</td>
+                <td id="tblSpreadAsk">--</td>
+              </tr>
+              <tr data-fx-row="last">
+                <td>最新汇率 (last)</td>
+                <td id="tblFxLast">--</td>
+                <td id="tblXauLast">--</td>
+                <td id="tblSpreadLast">--</td>
+              </tr>
+              <tr data-fx-row="mid">
+                <td>中间汇率 (mid)</td>
+                <td id="tblFxMid">--</td>
+                <td id="tblXauMid">--</td>
+                <td id="tblSpreadMid">--</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Manual Simulator -->
+        <div class="calc-section">
+          <h4>手动模拟计算器</h4>
+          <div class="calc-inputs">
+            <label class="field">
+              <span>伦敦金销售价 (USD/盎司)</span>
+              <input type="number" id="calcXauUsd" step="0.01" placeholder="3650.00" />
+            </label>
+            <label class="field">
+              <span>美元人民币汇率</span>
+              <input type="number" id="calcFxRate" step="0.0001" placeholder="6.6650" />
+            </label>
+            <label class="field">
+              <span>黄金9999销售价 (元/克)</span>
+              <input type="number" id="calcAuRmb" step="0.01" placeholder="783.00" />
+            </label>
+            <label class="field">
+              <span>对比克重 (克)</span>
+              <input type="number" id="calcGrams" step="0.01" value="10" min="0.01" />
+            </label>
+          </div>
+
+          <div class="quick-weights">
+            <span class="meta-label">快捷克重：</span>
+            <button type="button" class="chip-btn" data-grams="1">1g</button>
+            <button type="button" class="chip-btn active" data-grams="10">10g</button>
+            <button type="button" class="chip-btn" data-grams="50">50g</button>
+            <button type="button" class="chip-btn" data-grams="100">100g</button>
+            <button type="button" class="chip-btn" data-grams="31.1035">1盎司 (31.1035g)</button>
+          </div>
+
+          <div class="calc-results">
+            <div class="calc-res-item">
+              <span class="meta-label">模拟伦敦金折合</span>
+              <strong id="calcOutXauRmb">-- 元/克</strong>
+            </div>
+            <div class="calc-res-item">
+              <span class="meta-label">单克价差 / 溢价率</span>
+              <strong id="calcOutSpread">--</strong>
+            </div>
+            <div class="calc-res-item">
+              <span class="meta-label">总克重价差金额</span>
+              <strong id="calcOutTotalDiff">-- 元</strong>
+            </div>
+            <div class="calc-res-item">
+              <span class="meta-label">平价隐含汇率</span>
+              <strong id="calcOutImpliedFx">--</strong>
+            </div>
+            <div class="calc-res-item">
+              <span class="meta-label">对应金衡盎司</span>
+              <strong id="calcOutOunces">-- oz</strong>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right: Custom Threshold Alerts -->
+      <article class="card panel-card">
+        <div class="section-header">
+          <div class="section-title-wrap">
+            <h3>自定义价格与价差告警</h3>
+          </div>
+          <div class="alert-header-actions">
+            <button type="button" class="btn-ghost-sm" id="requestNotifyBtn">开启浏览器通知</button>
+            <button type="button" class="btn-ghost-sm" id="testSoundBtn">测试提示音</button>
+          </div>
+        </div>
+
+        <form class="alert-form" id="alertForm">
+          <div class="alert-form-grid">
+            <label class="field">
+              <span>监控指标</span>
+              <select id="alertMetric">
+                <option value="spread">实时价差 (元/克)</option>
+                <option value="spreadPct">溢价率 (%)</option>
+                <option value="auAsk">黄金9999销售价 (元/克)</option>
+                <option value="xauRmb">伦敦金折合价 (元/克)</option>
+                <option value="xauUsd">伦敦金美元价 (USD/盎司)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>触发条件</span>
+              <select id="alertOp">
+                <option value="gte">≥ 高于或等于</option>
+                <option value="lte">≤ 低于或等于</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>阈值</span>
+              <input type="number" id="alertThreshold" step="0.01" required placeholder="例如 2.00" />
+            </label>
+            <label class="field">
+              <span>冷却(秒)</span>
+              <input type="number" id="alertCooldown" step="5" min="5" value="30" />
+            </label>
+          </div>
+          <button type="submit" class="btn-accent">＋ 添加告警规则</button>
+        </form>
+
+        <div class="rules-block">
+          <div class="subhead-row">
+            <h4>告警规则 (<span id="rulesCount">0</span>)</h4>
+          </div>
+          <ul class="rules-list" id="rulesList"></ul>
+        </div>
+
+        <div class="logs-block">
+          <div class="subhead-row">
+            <h4>触发记录</h4>
+            <button type="button" class="link-btn" id="clearLogsBtn">清空</button>
+          </div>
+          <ul class="logs-list" id="alertLogsList">
+            <li class="empty-tip">暂无告警触发记录</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer-note">
+      <span>提示：行情数据实时同步自融通金公开行情通道，仅作参考研究，不构成投资建议。</span>
+      <span>中国市场习惯：红涨绿跌</span>
+    </footer>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="/static/charts.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

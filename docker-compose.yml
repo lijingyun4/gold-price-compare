@@ -1,0 +1,14 @@
+services:
+  gold-price-compare:
+    build: .
+    container_name: gold-price-compare
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8765
+      - DB_PATH=/app/data/history.db
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./data:/app/data
